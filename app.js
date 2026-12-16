@@ -81,19 +81,24 @@ function practice(i,j,k=null){
  const choices=q.slice(1,4),offset=(i+j+s.n+1)%3;
  return practiceBack(i,j)+`<div class="mono">ПРАКТИКА · ${s.n+1} / ${qs.length}</div><h2>${q[0]}</h2>`+choices.map((_,k)=>{let n=(k+offset)%3;return `<button class="choice ${s.answered?(n===0?'correct':n===s.pick?'wrong':''):''}" data-answer="${n}" ${s.answered?'disabled':''}>${choices[n]}</button>`}).join('')+(s.answered?`<div class="feedback" role="status"><b>${s.pick===0?'Верно!':'Верный ответ: '+q[1]}</b><br>${q[4]}</div><button class="action" data-next>${reviewing?'Дальше':s.n===qs.length-1?'Завершить урок':'Следующее задание'}</button>`:'')
 }
+
+function engraving(i){
+ const shapes=[
+ '<path d="M7 23v47q21-7 41 2 20-9 41-2V23M48 26v46"/>'+[0,1].map(k=>'<g transform="'+(k?'translate(96 0) scale(-1 1)':'')+'"><path d="M48 26Q33 13 12 18v46q21-4 36 8M3 29v46q24-6 45-1"/>'+Array.from({length:10},(_,n)=>'<path stroke-width=".95" d="M17 '+(24+n*3.8)+'q14-1 25 5"/>').join('')+'</g>').join(''),
+ '<g transform="rotate(-37 48 48)"><path fill="currentColor" stroke="none" d="M4 45h15L9 29h6l19 16h17L32 8h8l31 37h10q11 0 13 4-2 4-13 4H71L40 90h-8l19-37H34L15 69H9l10-16H4z"/><path stroke="var(--paper)" stroke-width="1" d="M17 49h66M39 14l20 30M39 84l20-30"/></g><path stroke-dasharray="3 4" d="M5 84l25-19M17 90l20-15"/>',
+ '<g transform="rotate(23 48 48)"><circle cx="48" cy="48" r="39"/>'+[10,20,30,36].map(r=>'<ellipse cx="48" cy="48" rx="'+r+'" ry="39"/>').join('')+[-32,-24,-16,-8,0,8,16,24,32].map(y=>{const x=Math.sqrt(1521-y*y);return '<path d="M'+(48-x)+' '+(48+y)+'q'+x+' '+(10-y*y/115)+' '+2*x+' 0"/>'}).join('')+'</g>'
+ ];
+ return '<svg class="etch" viewBox="0 0 96 96" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">'+shapes[i]+'</svg>';
+}
 function progress(){
- const count=done.size;
- const rows=courses.map((course,i)=>{
-  const completed=course.lessons.filter((_,j)=>done.has(i+'-'+j)).length;
-  const next=course.lessons.findIndex((_,j)=>!done.has(i+'-'+j));
-  const marks=course.lessons.map((lesson,j)=>{
-   const passed=done.has(i+'-'+j);
-   const label=(j+1)+'. '+lesson[0]+(passed?' · пройден':' · предстоит');
-   return '<a class="stamp '+(passed?'passed':'')+'" href="#lesson/'+i+'/'+j+'" title="'+label+'" aria-label="'+label+'">'+String(j+1).padStart(2,'0')+'</a>';
-  }).join('');
-  return '<section class="register"><div class="registerHead"><small>'+course.level+'</small><h2>'+link('course/'+i,course.title)+'</h2><b>'+completed+' / '+course.lessons.length+'</b></div><div class="stamps">'+marks+'</div><div class="continueLine">'+(next<0?'Модуль пройден':link('lesson/'+i+'/'+next,'Следующий урок · '+course.lessons[next][0]))+'</div></section>';
+ const rows=courses.map((c,i)=>{
+  const n=c.lessons.length,passed=j=>done.has(i+'-'+j),completed=c.lessons.filter((_,j)=>passed(j)).length;
+  const next=c.lessons.findIndex((_,j)=>!passed(j));
+  const list=c.lessons.map((l,j)=>link('lesson/'+i+'/'+j,'<span>'+String(j+1).padStart(2,'0')+'</span>'+escapeText(l[0])+(passed(j)?'<b aria-label="Пройдено">✓</b>':''),'lessonIndex'+(passed(j)?' finished':''))).join('');
+  const resume=next<0?link('lesson/'+i+'/0','Повторить модуль'):link('lesson/'+i+'/'+next,'<span>Следующий урок</span> '+escapeText(c.lessons[next][0]));
+  return '<section class="folio">'+engraving(i)+'<div class="track"><div class="measure">'+c.level+'<span>'+completed+' / '+n+'</span></div><h2>'+link('course/'+i,c.title)+'</h2><div class="rule"><div style="width:'+100*completed/n+'%"></div></div></div><div class="continueLine">'+resume+'</div><details><summary>Все уроки</summary><div class="lessonList">'+list+'</div></details></section>';
  }).join('');
- return back('home','На главную')+action('review','Работа над ошибками · '+mistakes.size)+'<div class="journal"><div class="journalHead"><h1>Учебный<br><i>журнал</i></h1><div class="tally"><strong>'+count+'</strong><span>из '+totalLessons+' уроков пройдено</span></div></div>'+rows+'<p class="journalNote">Тёмным отмечены пройденные уроки. Записи хранятся на этом устройстве.</p></div>';
+ return back('home','На главную')+'<div class="ledger"><div class="mast"><h1>Учебный <i>журнал</i></h1><div class="score">Пройдено <b>'+done.size+' из '+totalLessons+'</b></div></div>'+link('review','Работа над ошибками <span>'+mistakes.size+'</span>','reviewLink')+rows+'<p class="journalNote">Прогресс хранится на этом устройстве.</p></div>';
 }
 function route(){return location.hash.slice(1).split('/')}
 function render(scrolling=true){

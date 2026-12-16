@@ -20,8 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           unzip -q VERBA.zip -d site
-          cp app.js index.html materials.js review.js site/
-          sed -i -E 's/(materials|review|app)\.js"/\1.js?v=review1"/g' site/index.html
+          cp app.js index.html materials.js review.js style.css site/
+
+          node --check site/materials.js
           node --check site/app.js
           node --check site/review.js
       - uses: actions/upload-pages-artifact@v3

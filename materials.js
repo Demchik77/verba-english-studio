@@ -29,7 +29,7 @@ function materials(){
  if(!name)return '<h1>Материалы курса</h1><div class="covers">'+cover('dictionaries','Лексика курса и общий словарь A–Z','Aa')+cover('phrases','Английские фразы с переводом','“ ”')+cover('notes','Правила и разборы по темам','§')+'</div>';
  if(section==='dictionaries')return back('materials','Все материалы')+'<h1>Словарь</h1><div class="covers">'+cover('words','Слова из '+totalLessons+' уроков','En')+cover('general','Перевод, транскрипция и формы слов','A–Z')+'</div>';
  const general=section==='general',letter=/^[A-Z]$/.test(initial)?initial:'A';
- return back(['general','words'].includes(section)?'materials/dictionaries':'materials',['general','words'].includes(section)?'Оба словаря':'Все материалы')+'<h1>'+name+'</h1><label for="lookup">'+(general?'Поиск по всему словарю':'Поиск по слову, переводу или теме')+'</label><input type="search" id="lookup" placeholder="Например, '+(general?'journey':'знакомство')+'">'+(general?'<div class="alphabet">'+[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>link('materials/general/'+l,l,l===letter?'active':'')).join('')+'</div>':'')+'<p id="status" role="status"></p><div id="entries"></div><div id="pager"></div>'+(general?'<p class="credit">База rever273 · 20 036 статей. Раздел X дополнен 20 словами и выражениями VERBA.</p>':'');
+ return back(['general','words'].includes(section)?'materials/dictionaries':'materials',['general','words'].includes(section)?'Оба словаря':'Все материалы')+'<div class="lex '+section+'"><h1>'+name.replace(/ (.+)$/,' <i>$1</i>')+'</h1><div class="finder"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><label for="lookup">'+(general?'Поиск по всему словарю':'Поиск по слову, переводу или теме')+'</label><input type="search" id="lookup" placeholder="'+(general?'Поиск по всему словарю':section==='notes'?'Тема или правило':section==='phrases'?'Фраза, перевод или тема':'Слово, перевод или тема')+'"></div>'+(general?'<div class="alphabet">'+[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>link('materials/general/'+l,l,l===letter?'active':'')).join('')+'</div>':'')+'<p id="status" role="status"></p><div id="entries"></div><div id="pager"></div>'+(general?'<p class="credit">База rever273 · 20 036 статей. Раздел X дополнен 20 словами и выражениями VERBA.</p>':'')+'</div>';
 }
 function courseEntries(section){
  return courses.flatMap((c,i)=>c.lessons.flatMap((l,j)=>{
@@ -72,8 +72,8 @@ async function bindMaterials(){
  function refresh(){
   const query=norm(input.value),results=general?searchGeneral(records,letter,query):records.filter(([word,detail,topic])=>query?norm(word+' '+detail+' '+(topic||'')).includes(query):!general||word[0].toUpperCase()===letter);
   const size=24,pages=Math.ceil(results.length/size);
-  status.textContent=results.length?(general&&!query?'Буква '+letter+' · ':'')+'Записей: '+results.length+' · Страница '+(page+1)+' из '+pages:'Совпадений нет. Попробуйте другое слово.';
-  entries.innerHTML=results.slice(page*size,(page+1)*size).map(general?generalEntry:([title,detail,topic,i,j])=>'<article class="entry"><h2>'+escapeText(title)+'</h2><p>'+escapeText(detail)+'</p>'+(topic?link('lesson/'+i+'/'+j,escapeText(topic)):'')+'</article>').join('');
+  status.innerHTML=results.length?'<span>'+(general&&!query?'Буква '+letter+' · ':'')+(query?'Найдено':'Записей')+' '+results.length+'</span><span>Стр. '+(page+1)+' / '+pages+'</span>':'Совпадений нет. Попробуйте другое слово.';
+  entries.innerHTML=results.slice(page*size,(page+1)*size).map(general?generalEntry:([title,detail,topic,i,j])=>'<article class="entry"><h2>'+escapeText(title)+'</h2><p>'+escapeText(detail)+'</p>'+(topic?link('lesson/'+i+'/'+j,section==='notes'?'К уроку':escapeText(topic)):'')+'</article>').join('');
   pager.innerHTML=(page?'<button data-step="-1">Предыдущая</button>':'')+(page+1<pages?'<button data-step="1">Следующая</button>':'');
  }
  input.oninput=()=>{page=0;refresh()};
